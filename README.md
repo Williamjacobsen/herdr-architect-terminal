@@ -34,7 +34,7 @@ The [installer](install) checks dependencies, registers the plugin, links `~/.lo
 
 ## Try the demo
 
-1. Start `herdr` and finish first-run setup if prompted. Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, release, then <kbd>Shift</kbd>+<kbd>A</kbd>. Click the **Plan** tab at the top.
+1. Start `herdr` and finish first-run setup if prompted. Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, release, then <kbd>Shift</kbd>+<kbd>A</kbd>. Herdr switches to the demo’s **Plan** tab.
 2. In the [CSV export example](vendor/architect/examples/async-export/plan.md), choose where jobs should wait for a worker. Click a box or arrow, type a comment, and press <kbd>Enter</kbd>.
 3. Press <kbd>r</kbd> to preview the review. Press <kbd>y</kbd> to save it or <kbd>Esc</kbd> to go back. The demo saves locally and never contacts an agent.
 
@@ -44,9 +44,9 @@ Start your coding agent **inside a Herdr pane**, in the project you want to chan
 
 > Before coding, run `architect guide` and read the file it prints. Write your plan in `.architect/plan.md` with D2 diagrams and the decisions you need from me. Run `architect check`, fix any errors, then run `architect open` from your own pane and wait for my review.
 
-Click **Plan** and check the recipient before confirming. Opening from a detected agent’s pane links the review to that agent. **No agent linked** means the review stays in `.architect/review.md` and won’t be sent.
+Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, release, then <kbd>a</kbd> from the project pane. Herdr switches to the existing **Plan** tab or opens and selects it. If `.architect/plan.md` doesn’t exist yet, the tab waits for it.
 
-Already have a plan? From the project pane, press <kbd>Ctrl</kbd>+<kbd>B</kbd>, release, then <kbd>a</kbd>. The tab waits for `.architect/plan.md` if it doesn’t exist yet. To write one yourself, start with `architect init` and the [authoring guide](vendor/architect/AGENTS.md).
+Check the recipient before confirming. Opening from a detected agent’s pane links the review to that agent. **No agent linked** means the review stays in `.architect/review.md` and won’t be sent. To write a plan yourself, start with `architect init` and the [authoring guide](vendor/architect/AGENTS.md).
 
 ## See what changed
 

@@ -4,7 +4,9 @@ export function herdr(...args) {
   const output = execFileSync(process.env.HERDR_BIN_PATH || 'herdr', args, {
     encoding: 'utf8', timeout: 10000, stdio: ['ignore', 'pipe', 'pipe'],
   });
-  if (args[1] === 'get' || args[1] === 'list' || args[1] === 'process-info') return JSON.parse(output).result;
+  if (args[1] === 'get' || args[1] === 'list' || args[1] === 'process-info' || args[2] === 'open') {
+    return JSON.parse(output).result;
+  }
 }
 
 // A suspended agent can still be listed after the shell takes the foreground.

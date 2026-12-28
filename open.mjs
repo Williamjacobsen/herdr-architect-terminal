@@ -9,6 +9,10 @@ function open(args) {
   if (!HERDR_PANE_ID) throw new Error('Run architect open inside a Herdr pane.');
   const pane = herdr('pane', 'get', HERDR_PANE_ID).pane;
   const demo = args[0] === '--demo';
+  if (HERDR_PLUGIN_ACTION_ID && !demo && pane.cwd === import.meta.dirname) {
+    const info = herdr('pane','process-info','--pane',pane.pane_id).process_info;
+    if (info.foreground_processes.some(p => p.argv.includes(join(import.meta.dirname,'serve.mjs')))) return;
+  }
   const dry = args.includes('--dry-run');
   const paths = args.filter(a => a !== '--dry-run');
   if (paths.length > 1 || (!demo && paths[0]?.startsWith('-'))) throw new Error('Usage: architect open [plan.md] [--dry-run]');
@@ -43,10 +47,13 @@ function open(args) {
         throw new Error('This plan is already open for a different origin. Close its Plan tab before changing agents.');
       }
       herdr('plugin','pane','focus',match.pane_id);
+      if (HERDR_PLUGIN_ACTION_ID) herdr('tab','focus',match.tab_id);
       return console.log('Focused the existing Plan tab.');
     }
   }
-  herdr(...argsForTab);
+  const { plugin_pane } = herdr(...argsForTab);
+  // Pane focus alone doesn't switch the visible tab in an attached client.
+  if (HERDR_PLUGIN_ACTION_ID) herdr('tab','focus',plugin_pane.pane.tab_id);
   console.log('Opened the Architect Plan tab.');
 }
 
