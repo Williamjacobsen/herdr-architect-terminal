@@ -38,10 +38,21 @@ def geometry(svg, regions):
         if key not in ids:
             continue
         item = result[key] = {}
+        lines = item['lines'] = []
+        table = group.find('.//{*}rect[@class="class_header"]') is not None
         rows = {}
         for text in group.iterfind('.//{*}text'):
-            rows.setdefault(text.get('y'), []).append(' '.join(text.itertext()).strip())
-        item['lines'] = [' '.join(parts) for parts in rows.values()]
+            if table and lines:
+                # D2 gives field, type and optional constraint separate text nodes.
+                row = rows.setdefault(text.get('y'), ['', '', ''])
+                classes = text.get('class', '').split()
+                col = 2 if 'fill-AA2' in classes else 1 if 'fill-N2' in classes else 0
+                row[col] = ''.join(text.itertext()).strip()
+            else:
+                spans = text.findall('{*}tspan')
+                lines.extend(''.join(part.itertext()).strip() for part in spans or [text])
+        if table:
+            item['table'] = list(rows.values())
         for path in group.iterfind('.//{*}path'):
             if 'connection' not in path.get('class', '').split():
                 continue

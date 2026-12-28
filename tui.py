@@ -44,17 +44,28 @@ class Client:
 
 
 def colors():
-    palette = dict(text=(252,234), bold=(255,234), muted=(249,234), dim=(245,234),
-                   accent=(153,234), selected=(153,237), good=(150,234), warn=(222,234),
-                   bad=(210,234), line=(239,234), focus=(233,153), card=(253,236), active=(153,238))
+    # Architect dark theme, with indexed equivalents for older terminfo databases.
+    bg, surface, raised = (0x111720, 233), (0x1f252d, 235), (0x262c34, 236)
+    fg, muted, dim = (0xeeeeef, 255), (0xa5abb4, 248), (0x818994, 245)
+    blue, violet = (0x91b6ee, 110), (0xb9a0e2, 141)
+    mint, amber, rose = (0x89c5aa, 115), (0xd9be82, 180), (0xe58c9a, 174)
+    palette = dict(text=(fg,bg), bold=(fg,bg), muted=(muted,bg), dim=(dim,bg),
+                   accent=(blue,bg), selected=(blue,raised), good=(mint,bg), warn=(amber,bg),
+                   bad=(rose,bg), line=((0x424c59,239),bg), focus=(bg,blue), card=(fg,raised),
+                   active=(blue,raised), external=(violet,bg), field=(blue,surface),
+                   datatype=(muted,surface), constraint=(violet,surface), body=(fg,surface))
+    for role, color in [('good',mint), ('warn',amber), ('bad',rose), ('external',violet)]:
+        palette[role+'Body'] = (color,surface)
+        palette[role+'Header'] = (bg,color)
+    index = 0 if c.COLORS >= 1 << 24 else 1
     styles = {}
     for i, (name, (fg,bg)) in enumerate(palette.items(), 1):
         if c.COLORS >= 256:
-            c.init_pair(i, fg, bg)
+            c.init_pair(i, fg[index], bg[index])
             attr = c.color_pair(i)
         else:
-            attr = c.A_REVERSE if name in ('selected','active','focus') else c.A_NORMAL
-        if name in ('bold','focus','accent'):
+            attr = c.A_REVERSE if name in ('selected','active','focus') or name.endswith('Header') else c.A_NORMAL
+        if name in ('bold','focus','accent','card') or name.endswith(('Body','Header')):
             attr |= c.A_BOLD
         styles[name] = attr
     return styles
@@ -534,6 +545,13 @@ class Tab:
 
 
 if __name__ == '__main__':
+    if c.has_extended_color_support() and os.environ.get('TERM') == 'xterm-256color':
+        try:
+            c.setupterm('xterm-direct')
+        except c.error:
+            pass
+        else:
+            os.environ['TERM'] = 'xterm-direct'
     try:
         c.wrapper(lambda screen: Tab(screen).run())
     except KeyboardInterrupt:
