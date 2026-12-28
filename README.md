@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> · <a href="#try-the-demo">Try the demo</a> · <a href="#review-a-real-plan">Review a real plan</a> · <a href="#terminal-controls">Controls</a>
+  <a href="#screenshots">Screenshots</a> · <a href="#install">Install</a> · <a href="#try-the-demo">Try the demo</a> · <a href="#review-a-real-plan">Review a real plan</a> · <a href="#terminal-controls">Controls</a>
 </p>
 
 ![Herdr’s native Plan tab showing the CSV export diagram, a selected database option, and a comment on ExportController](Plan-VTE.png)
@@ -53,6 +53,28 @@ Check the recipient before confirming. Opening from a detected agent’s pane li
 After you send a review, leave the Plan tab open. When the agent updates the same file, the tab marks changed views and diagram elements. Here, `ExportController` has become `Retry-aware ExportController`.
 
 ![Native Plan tab showing the revised CSV export diagram and the change to Retry-aware ExportController](Plan.png)
+
+## Screenshots
+
+These four views come from one CompanyDB plan: importing active Danish companies from the CVR registry into PostgreSQL. Each screenshot shows the native terminal diagram, cropped to the center panel.
+
+| 1 · Where does the data go? | 2 · How do the fields map? |
+| :---: | :---: |
+| ![The importer reads CVR Elasticsearch and writes a run summary and a PostgreSQL snapshot](screenshots/import-flow.png) | ![CVR fields mapped to SQL columns, types, primary key and not-null constraints](screenshots/company-fields.png) |
+
+### 3 · When can readers see the new data?
+
+The importer loads pages into a temporary table. It checks the row count before publishing changes and removals together.
+
+![Sequence diagram showing CVR pagination, staging, validation and the final commit to active_companies](screenshots/publish-sequence.png)
+
+### 4 · What needs review before the full import?
+
+The first pull request covers the selection query, schema and a 100-company sample. The second publishes the full snapshot.
+
+<p align="center">
+  <img src="screenshots/review-order.png" alt="Two pull requests with the sample review between schema design and full publication">
+</p>
 
 ## Terminal controls
 
