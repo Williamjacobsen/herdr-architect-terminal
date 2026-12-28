@@ -1,0 +1,27 @@
+id = "local.architect"
+name = "Architect"
+version = "1.0.0"
+min_herdr_version = "0.9.5"
+platforms = ["linux"]
+description = "Review the current project's Architect plan in a terminal tab."
+
+[[build]]
+command = ["python3", "install", "--check"]
+
+[[actions]]
+id = "open"
+title = "Architect: open plan"
+contexts = ["global"]
+command = ["node", "open.mjs"]
+
+[[actions]]
+id = "demo"
+title = "Architect: demo"
+contexts = ["global"]
+command = ["node", "open.mjs", "--demo"]
+
+[[panes]]
+id = "plan"
+title = "Plan"
+placement = "tab"
+command = ["sh", "-c", 'exec flock -n -F "${ARCHITECT_DIR:?Run architect open in your project}/lock" node "$HERDR_PLUGIN_ROOT/serve.mjs"']

@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+if not sys.platform.startswith('linux') or sys.version_info < (3, 11):
+    sys.exit('Architect requires Linux and Python 3.11+ with curses.')
+import curses
+import tomllib
+
+root = Path(__file__).resolve().parent
+home = Path.home()
+if sys.argv[1:] not in ([], ['--check']):
+    sys.exit('Usage: ./install [--check]')
+for name, minimum in [('node', (20, 11)), ('d2', (0, 11)), ('flock', (2, 29))]:
+    if not shutil.which(name):
+        sys.exit(f'Install {name} on PATH and retry.')
+    version = subprocess.check_output([name, '--version'], text=True, stderr=subprocess.STDOUT)
+    match = re.search(r'(\d+)\.(\d+)', version)
+    if not match or tuple(map(int, match.groups())) < minimum:
+        sys.exit(f'Install {name} {minimum[0]}.{minimum[1]} or newer and retry.')
+if sys.argv[1:]:
+    sys.exit(0)
+if not shutil.which('herdr'):
+    sys.exit('Install Herdr 0.9.5+ on PATH and retry.')
+
+plugins = json.loads(subprocess.check_output(['herdr', 'plugin', 'list', '--json']))['result']['plugins']
+existing = next((p for p in plugins if p['plugin_id'] == 'local.architect'), None)
+if existing and Path(existing['plugin_root']).resolve() != root:
+    sys.exit('local.architect already registered elsewhere. Check herdr plugin list before changing it.')
+if not existing:
+    subprocess.run(['herdr', 'plugin', 'link', root, '--enabled'], check=True)
+elif not existing['enabled']:
+    subprocess.run(['herdr', 'plugin', 'enable', 'local.architect'], check=True)
+
+bin_dir = home / '.local/bin'
+bin_dir.mkdir(parents=True, exist_ok=True)
+cli = bin_dir / 'architect'
+if os.path.lexists(cli) and cli.resolve() != root / 'architect':
+    print(f'Keeping existing {cli}. Use {root}/architect for the terminal CLI.')
+elif not cli.exists():
+    cli.symlink_to(root / 'architect')
+if str(bin_dir) not in os.get_exec_path():
+    print('For the CLI, add ~/.local/bin to PATH in your shell.')
+
+config_dir = Path(os.getenv('XDG_CONFIG_HOME') or home / '.config') / 'herdr'
+config = Path(os.getenv('HERDR_CONFIG_PATH') or config_dir / 'config.toml')
+config.parent.mkdir(parents=True, exist_ok=True)
+original = config.read_bytes() if config.exists() else b''
+keys = tomllib.loads(original.decode()).get('keys', {})
+commands = keys.get('command', [])
+for key, action in [('prefix+a', 'open'), ('prefix+shift+a', 'demo')]:
+    command = f'local.architect.{action}'
+    if any(c.get('type') == 'plugin_action' and c.get('command') == command for c in commands):
+        continue
+    if key in keys.values() or any(c.get('key') == key for c in commands):
+        print(f'Keeping existing {key}; run herdr plugin action invoke {command} instead.')
+        continue
+    entry = f'\n[[keys.command]]\nkey = "{key}"\ntype = "plugin_action"\ncommand = "{command}"\ndescription = "Architect: {action}"\n'.encode()
+    with tempfile.NamedTemporaryFile(dir=config.parent, suffix='.toml') as candidate:
+        candidate.write(original + entry)
+        candidate.flush()
+        check = subprocess.run(['herdr', 'config', 'check'], env={**os.environ, 'HERDR_CONFIG_PATH': candidate.name})
+        if check.returncode:
+            print(f'Cannot add {key}. Run herdr plugin action invoke {command} instead.')
+            continue
+    with config.open('a+b') as out:
+        out.seek(0)
+        if out.read() != original:
+            sys.exit('Config changed during installation; rerun ./install.')
+        out.write(entry)
+    original += entry
+    print(f'Added {key} for {action}.')
+print('Keep this folder installed. In an open Herdr client press your prefix, then Shift+R to reload.')
