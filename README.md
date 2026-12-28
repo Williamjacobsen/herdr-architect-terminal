@@ -1,0 +1,83 @@
+<h1 align="center">Architect for Herdr Terminal</h1>
+
+<p align="center">
+  Review your coding agent’s architecture plan in a <strong>Plan</strong> tab, right beside its terminal.<br>
+  Click a diagram, answer open questions, and send one review back to the agent.
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> · <a href="#try-the-demo">Try the demo</a> · <a href="#review-a-real-plan">Review a real plan</a> · <a href="#terminal-controls">Controls</a>
+</p>
+
+![Herdr’s native Plan tab showing the CSV export diagram, a selected database option, and a comment on ExportController](Plan-VTE.png)
+
+**“What if the worker crashes halfway? Show the retry path.”** Click `ExportController` to attach that question to the box itself. The agent gets the diagram context along with your decisions. When it revises the Markdown file, the open tab highlights what changed [since your review](#see-what-changed).
+
+## Install
+
+**Linux only.** No Herdr Desktop, browser, or separate terminal window required.
+
+Have these tools on your `PATH`: [Herdr](https://herdr.dev/) **0.9.5+**, [Node.js](https://nodejs.org/) **20.11+**, [D2](https://d2lang.com/tour/install) **0.11+**, Python **3.11+** with `curses`, and `flock` **2.29+** from `util-linux`.
+
+With Git and the [GitHub CLI](https://cli.github.com/) signed in to an account that can read this private repository:
+
+```sh
+gh repo clone Williamjacobsen/herdr-architect-terminal "$HOME/.local/share/herdr-architect-terminal"
+cd "$HOME/.local/share/herdr-architect-terminal"
+./install
+```
+
+The [installer](install) checks dependencies, registers the plugin, links `~/.local/bin/architect`, and adds available shortcuts. It keeps existing commands and shortcuts. **Keep the clone in place** — Herdr runs the plugin from there.
+
+> [!IMPORTANT]
+> Already running Herdr? Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, release, then press <kbd>Shift</kbd>+<kbd>R</kbd> to reload the client’s shortcuts. Reloading only the server won’t update an open client. If you changed your Herdr prefix, use it instead of Ctrl+B throughout.
+
+## Try the demo
+
+1. Start `herdr` and finish first-run setup if prompted. Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, release, then <kbd>Shift</kbd>+<kbd>A</kbd>. Click the **Plan** tab at the top.
+2. In the [CSV export example](vendor/architect/examples/async-export/plan.md), choose where jobs should wait for a worker. Click a box or arrow, type a comment, and press <kbd>Enter</kbd>.
+3. Press <kbd>r</kbd> to preview the review. Press <kbd>y</kbd> to save it or <kbd>Esc</kbd> to go back. The demo saves locally and never contacts an agent.
+
+## Review a real plan
+
+Start your coding agent **inside a Herdr pane**, in the project you want to change. Give it a task and this instruction:
+
+> Before coding, run `architect guide` and read the file it prints. Write your plan in `.architect/plan.md` with D2 diagrams and the decisions you need from me. Run `architect check`, fix any errors, then run `architect open` from your own pane and wait for my review.
+
+Click **Plan** and check the recipient before confirming. Opening from a detected agent’s pane links the review to that agent. **No agent linked** means the review stays in `.architect/review.md` and won’t be sent.
+
+Already have a plan? From the project pane, press <kbd>Ctrl</kbd>+<kbd>B</kbd>, release, then <kbd>a</kbd>. The tab waits for `.architect/plan.md` if it doesn’t exist yet. To write one yourself, start with `architect init` and the [authoring guide](vendor/architect/AGENTS.md).
+
+## See what changed
+
+In the next revision, `ExportController` is now `Retry-aware ExportController`. The **Since v1** banner and the highlighted box show where to look first.
+
+![Plan v2 in the optional graphical view, highlighting the changed Retry-aware ExportController and the affected view](Plan.png)
+
+*Optional graphical view in Kitty with `terminal-browser` on `PATH`. The native terminal view above uses text boxes and arrows and needs neither tool.*
+
+## Terminal controls
+
+| Key | Action |
+| --- | --- |
+| `Tab` | Switch between views, diagram, and review. On narrow screens, one panel appears at a time. |
+| `↑` `↓` · `Enter` | Move and select |
+| `[` `]` | Previous or next diagram |
+| `+` `-` · `0` | Zoom in or out, or reset zoom |
+| `c` | Comment on the current view |
+| `x` | Show plan checks |
+| `r` · `y` | Preview, then confirm the review or approval |
+| `?` · `q` | Show help or close the Plan tab |
+
+<details>
+<summary><strong>Shortcut or CLI not working?</strong></summary>
+
+Run `architect demo` or `architect open` inside a Herdr pane to bypass the keybindings. If the shell can’t find `architect`, add `~/.local/bin` to your `PATH`. If another program already owns that name, use `~/.local/share/herdr-architect-terminal/architect demo` instead.
+
+Run `herdr plugin list` to check that `local.architect` is enabled. If a shortcut was already taken, check the installer output for the action to bind in your [Herdr configuration](https://herdr.dev/tui/docs/configuration/).
+
+</details>
+
+---
+
+Based on [Architect](https://github.com/jordyvanvorselen/herdr-architect) by Jordy van Vorselen. The bundled Architect components are distributed under their [MIT license](vendor/architect/LICENSE).
