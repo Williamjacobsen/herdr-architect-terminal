@@ -15,7 +15,7 @@
 
 ## Install
 
-**Linux only.** No Herdr Desktop, browser, or separate terminal window required.
+**Linux only.** Architect runs in your current Herdr window. Diagrams use terminal characters, so you don’t need Herdr Desktop, a browser, or a graphics-capable terminal.
 
 Have these tools on your `PATH`: [Herdr](https://herdr.dev/) **0.9.5+**, [Node.js](https://nodejs.org/) **20.11+**, [D2](https://d2lang.com/tour/install) **0.11+**, Python **3.11+** with `curses`, and `flock` **2.29+** from `util-linux`.
 
@@ -50,11 +50,9 @@ Already have a plan? From the project pane, press <kbd>Ctrl</kbd>+<kbd>B</kbd>, 
 
 ## See what changed
 
-In the next revision, `ExportController` is now `Retry-aware ExportController`. The **Since v1** banner and the highlighted box show where to look first.
+After you send a review, leave the Plan tab open. When the agent updates the same file, the tab marks changed views and diagram elements. Here, `ExportController` has become `Retry-aware ExportController`.
 
-![Plan v2 in the optional graphical view, highlighting the changed Retry-aware ExportController and the affected view](Plan.png)
-
-*Optional graphical view in Kitty with `terminal-browser` on `PATH`. The native terminal view above uses text boxes and arrows and needs neither tool.*
+![Native Plan tab showing the revised CSV export diagram and the change to Retry-aware ExportController](Plan.png)
 
 ## Terminal controls
 

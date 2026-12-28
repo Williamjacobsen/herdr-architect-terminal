@@ -29,7 +29,7 @@ const fonts = runSearchSync(locateFonts({ fcMatch }), runTool);
 const args = ['--allow-local-files=false', '--allow-private-network=false', '--bundle=false', '--target=',
   ...d2Args({ input: '-', output: '-', layout: 'dagre', fonts })];
 
-// Keep D2 offline, and don't pass unbundled links or images on to the browser either.
+// Keep D2 offline and reject external resources in diagram geometry.
 function render(source) {
   if (!d2) throw new Error('D2 is missing. Install D2 0.11 or newer on the Herdr server PATH.');
   const blocked = 'err: External resources are disabled in terminal plans';

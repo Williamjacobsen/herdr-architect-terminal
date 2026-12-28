@@ -1,15 +1,11 @@
 #!/bin/sh
 set -eu
 base=$(dirname "$(readlink -f "$0")")
-desktop="$HOME/.config/herdr-app/mods/architect/bin/architect.mjs"
 if [ "${HERDR_ENV:-}" = 1 ]; then
     case "${1:-}" in
         open) shift; exec node "$base/open.mjs" "$@" ;;
         demo) exec node "$base/open.mjs" --demo ;;
     esac
-fi
-if [ -x "$desktop" ] && [ "${HERDR_ENV:-}" != 1 ]; then
-    exec "$desktop" "$@"
 fi
 case "${1:-}" in
     open|demo) echo "Run architect $1 inside a Herdr terminal pane." >&2; exit 2 ;;
