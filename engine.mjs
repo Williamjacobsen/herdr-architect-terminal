@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { constants, closeSync, fstatSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
+import { readPlan } from './plans.mjs';
 import { parsePlan } from './vendor/architect/core/plan.js';
 import { lintPlan } from './vendor/architect/core/lint.js';
 import { parseSession, bumpVersion, pruneDraft, baseVersion, recordSend, sendState, planPathForAgent } from './vendor/architect/core/session.js';
@@ -49,16 +50,6 @@ function render(source) {
 function optionalFile(path) {
   try { return readFileSync(path, 'utf8'); }
   catch (e) { if (e.code !== 'ENOENT') throw e; return null; }
-}
-
-const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-
-function readPlan(file) {
-  const fd = openSync(file, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
-  try {
-    if (!fstatSync(fd).isFile()) throw new Error('The plan must be a regular file.');
-    return utf8.decode(readFileSync(fd));
-  } finally { closeSync(fd); }
 }
 
 function atomicWrite(path, text) {

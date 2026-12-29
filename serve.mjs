@@ -3,7 +3,8 @@ import { readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { basename, dirname, join, relative } from 'node:path';
 import { spawn } from 'node:child_process';
-import { herdr, deliver } from './herdr.mjs';
+import { herdr, deliver, openTab } from './herdr.mjs';
+import { listPlans, rememberPlan } from './plans.mjs';
 import { openPlan } from './engine.mjs';
 
 const { ARCHITECT_PLAN: file, ARCHITECT_DIR: dir, HERDR_PANE_ID: id } = process.env;
@@ -42,11 +43,21 @@ const server = createServer(async (req,res) => {
     const url = new URL(req.url, address);
     if (req.headers.host !== address.slice(7) || !url.pathname.startsWith(token)) return reply(404, {error:'Not found'});
     const route = url.pathname.slice(token.length);
-    if (req.method === 'POST' && ['draft','preview','send'].includes(route)) {
+    if (req.method === 'POST' && ['draft','preview','send','switch'].includes(route)) {
       if (req.headers.origin !== address || req.headers['content-type']?.split(';')[0] !== 'application/json') {
         return reply(403, {error:'Untrusted request'});
       }
       const input = await body(req);
+      if (route === 'switch') {
+        const selected = listPlans(file).find(p => p.file === input?.file);
+        if (!selected) return reply(409, {error:'Plan unavailable. Reopen Plans to refresh the list.'});
+        const data = dirname(dir);
+        if (!selected.current) {
+          openTab({data, file:selected.file, workspace:pane.workspace_id, focus:true});
+        }
+        rememberPlan(data, selected.file);
+        return reply(200,{ok:true});
+      }
       if (route === 'draft') { plan.draft(input); return reply(200,{ok:true}); }
       if (route === 'preview') return reply(200,plan.preview(input));
       const target = recipient();
@@ -56,6 +67,7 @@ const server = createServer(async (req,res) => {
       return reply(200,plan.send(input, message => deliver(target, message)));
     }
     if (req.method !== 'GET') return reply(405,{error:'Method not allowed'});
+    if (route === 'plans') return reply(200,{plans:listPlans(file)});
     if (route === 'revision' || route === 'snapshot') {
       const target = recipient();
       const to = target?.terminal ?? 'local';

@@ -44,7 +44,9 @@ Start your coding agent **inside a Herdr pane**, in the project you want to chan
 
 > Before coding, run `architect guide` and read the file it prints. Write your plan in `.architect/plan.md` with D2 diagrams and the decisions you need from me. Run `architect check`, fix any errors, then run `architect open` from your own pane and wait for my review.
 
-Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, release, then <kbd>a</kbd> from the project pane. The shortcut opens the last plan you or your agent opened with `architect open` in this Git repository, even from a different worktree. You don't need to switch branches. To select a different plan, run `architect open /path/to/plan.md` once.
+Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, release, then <kbd>a</kbd> from the project pane. The shortcut opens the last plan you selected or opened with `architect open` in this Git repository.
+
+In the Plan tab, press **p** or click **Plans**. Choose a plan with **↑** or **↓** and **Enter**, or click its row. **Esc** cancels. The picker lists `.architect/plan.md` from each available Git worktree. No branch switch is needed. Each plan keeps its own tab, decisions and comments. Switching to another plan never transfers the current plan’s review recipient.
 
 If there is no selection or the selected plan is gone, Herdr uses the current folder's `.architect/plan.md`, then the worktree root's plan. Outside Git it uses the current folder. If the file doesn't exist yet, the tab waits for it.
 
@@ -82,6 +84,7 @@ The first pull request covers the selection query, schema and a 100-company samp
 
 | Key | Action |
 | --- | --- |
+| `p` | Pick a plan from this repository |
 | `Tab` | Switch between views, diagram, and review. On narrow screens, one panel appears at a time. |
 | `↑` `↓` · `Enter` | Move and select |
 | `[` `]` | Previous or next diagram |

@@ -1,7 +1,18 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { constants, closeSync, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { parsePlan } from './vendor/architect/core/plan.js';
+
+const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+export function readPlan(file) {
+  const fd = openSync(file, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
+  try {
+    if (!fstatSync(fd).isFile()) throw new Error('The plan must be a regular file.');
+    return utf8.decode(readFileSync(fd));
+  } finally { closeSync(fd); }
+}
 
 function repository(cwd) {
   const git = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir', '--show-toplevel'],
@@ -36,4 +47,33 @@ export function shortcutPlan(data, cwd) {
     if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error;
   }
   return statSync(local, {throwIfNoEntry:false})?.isFile() ? local : join(repo.root, '.architect/plan.md');
+}
+
+export function listPlans(current) {
+  const folder = dirname(current);
+  const root = basename(folder) === '.architect' ? dirname(folder) : folder;
+  const repo = repository(root);
+  const files = new Map();
+  if (repo) {
+    const git = spawnSync('git', ['worktree', 'list', '--porcelain', '-z'], {cwd:root, encoding:'utf8'});
+    if (git.status !== 0) throw new Error('Could not list Git worktrees.');
+    for (const entry of git.stdout.split('\0\0')) {
+      if (!entry.startsWith('worktree ')) continue;
+      const tree = entry.slice(9, entry.indexOf('\0'));
+      files.set(join(tree, '.architect', 'plan.md'), tree);
+    }
+  }
+  files.set(current, root);
+  const plans = [];
+  for (const [file, tree] of files) {
+    try {
+      if (!lstatSync(dirname(file)).isDirectory() || !lstatSync(file).isFile()) continue;
+      if (tree !== root && repository(tree)?.common !== repo.common) continue;
+      const title = parsePlan(readPlan(file)).title || basename(file);
+      plans.push({file, title, worktree:basename(tree), current:file === current});
+    } catch (error) {
+      if (!['ENOENT', 'ENOTDIR', 'EACCES', 'ELOOP', 'ERR_ENCODING_INVALID_ENCODED_DATA'].includes(error.code)) throw error;
+    }
+  }
+  return plans;
 }

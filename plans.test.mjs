@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { rememberPlan, shortcutPlan } from './plans.mjs';
+import { listPlans, rememberPlan, shortcutPlan } from './plans.mjs';
 
 function plan(root, title) {
   mkdirSync(join(root, '.architect'));
@@ -36,4 +36,25 @@ test('the shortcut follows an explicit open across worktrees but not unrelated r
   assert.equal(shortcutPlan(data, linked), first);
   unlinkSync(first);
   assert.equal(shortcutPlan(data, linked), second);
+});
+
+test('picker lists titles across worktrees, skips missing plans and never follows links outside the project', t => {
+  const main = mkdtempSync(join(tmpdir(), 'architect-picker-'));
+  t.after(() => rmSync(main, {recursive:true, force:true}));
+  const linked = join(main, 'other phase');
+  execFileSync('git', ['init', '-q', main]);
+  execFileSync('git', ['-C', main, 'worktree', 'add', '-q', '--orphan', '-b', 'phase2', linked]);
+  const first = plan(main, 'Registry');
+  const second = plan(linked, 'Hjemmesider · Ø');
+  assert.deepEqual(listPlans(second).map(p => [p.title, p.current]), [['Registry', false], ['Hjemmesider · Ø', true]]);
+  assert.equal(listPlans(first)[1].worktree, 'other phase');
+  if (process.getuid() !== 0) {
+    chmodSync(linked, 0o000);
+    try { assert.deepEqual(listPlans(first).map(p => p.file), [first]); }
+    finally { chmodSync(linked, 0o700); }
+  }
+  unlinkSync(second);
+  assert.deepEqual(listPlans(second).map(p => p.file), [first]);
+  symlinkSync(first, second);
+  assert.deepEqual(listPlans(first).map(p => p.file), [first]);
 });

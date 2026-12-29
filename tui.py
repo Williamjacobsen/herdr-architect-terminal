@@ -224,6 +224,8 @@ class Tab:
             self.put(y+5,x,'Watching the folder  ·  q close', 'dim')
         else:
             self.layout()
+        if self.h >= 10 and self.w >= 36:
+            self.put(self.h-1,self.w-10,' p Plans ','card',('plans',))
         if self.modal and self.h >= 10 and self.w >= 36:
             self.overlay()
         if self.error:
@@ -266,9 +268,9 @@ class Tab:
         self.put(self.h-2,len(status)+3,self.snap['origin']['label'],'muted',room=w-len(label)-len(status)-5)
         self.put(self.h-2,w-len(label)-1,label,'focus',('review',))
         helptext = 'Tab panel  ↑↓ move  Enter select  [ ] view  ←→ pan  + − zoom  c comment  ? help  q close'
-        if w < 91:
-            helptext = 'Tab panel  ↑↓ move  ? help  q close'
-        self.put(self.h-1,1,self.message or helptext,'accent' if self.message else 'dim')
+        if w < 102:
+            helptext = 'Tab panel  ? help  q close'
+        self.put(self.h-1,1,clip(self.message or helptext,0,w-12),'accent' if self.message else 'dim')
 
     def scroll(self, delta, panel=None):
         p = self.panel if panel is None else panel
@@ -312,7 +314,16 @@ class Tab:
 
     def activate(self,action):
         kind,*args = action
-        if kind == 'panel':
+        if kind == 'plans':
+            self.plans = self.api.request('plans')['plans']
+            self.plan_index = next((i for i,plan in enumerate(self.plans) if plan['current']), 0)
+            self.dialog('plans',f'Plans · {len(self.plans)}','')
+        elif kind == 'plan':
+            self.api.request('switch', {'file': self.plans[args[0]]['file']})
+            self.modal = None
+            self.poll_at = 0
+            return
+        elif kind == 'panel':
             self.panel, self.focus = args[0], None
         elif kind == 'view':
             self.select_view(args[0])
@@ -372,6 +383,8 @@ class Tab:
         self.hits.clear()
         width = min(78,self.w-6)
         height = min(10 if self.modal=='edit' else 26,self.h-4)
+        if self.modal=='plans':
+            height = min(height, max(1,len(self.plans))+6)
         x,y = (self.w-width)//2,(self.h-height)//2
         for i in range(height):
             self.put(y+i,x,' '*width,'card')
@@ -389,11 +402,25 @@ class Tab:
                 else:
                     lines[-1] += ch
             self.top = max(0,cy-height+6)
+        elif self.modal=='plans':
+            lines = self.plans
+            visible = height-5
+            self.top = max(0,min(self.plan_index,max(self.top,self.plan_index-visible+1),len(lines)-visible))
         else:
             lines = [s for paragraph in self.content.splitlines() for s in wrap(paragraph,w)]
             self.top = min(self.top,max(0,len(lines)-height+5))
+        if self.modal=='plans' and not lines:
+            self.put(y+3,x+2,'No plans found','muted')
         for i,s in enumerate(lines[self.top:self.top+height-5]):
-            self.put(y+3+i,x+2,fit(s,w),'text')
+            if self.modal=='plans':
+                index = self.top+i
+                marker = '● ' if s['current'] else '  '
+                worktree = fit(clean(s['worktree']),w//3).rstrip()
+                title = fit(clean(s['title']),w-cells(worktree)-5)
+                text = f'{marker}{title} · {worktree}'
+                self.put(y+3+i,x+2,text,'focus' if index==self.plan_index else 'text',('plan',index))
+            else:
+                self.put(y+3+i,x+2,fit(s,w),'text')
         if self.modal=='edit':
             self.put(y+3+cy-self.top,x+2+cx,self.text[self.cursor:self.cursor+1].replace('\n',' ') or ' ','focus')
         label = {'edit':' Enter Save ', 'delete':' y Delete ', 'review':' y Confirm '}.get(self.modal)
@@ -401,7 +428,7 @@ class Tab:
         if label:
             self.put(y+height-1,x+width-len(label)-1,label,'focus',('confirm',))
         if width>48:
-            hint = 'Ctrl+N newline' if self.modal=='edit' else '↑↓ scroll'
+            hint = 'Ctrl+N newline' if self.modal=='edit' else '↑↓ select  Enter open' if self.modal=='plans' else '↑↓ scroll'
             self.put(y+height-1,x+14,hint,'muted')
 
     def confirm(self):
@@ -430,6 +457,12 @@ class Tab:
         if k=='\x1b':
             self.modal = None
             self.poll_at = 0
+        elif self.modal=='plans':
+            if k in ('\n','\r',c.KEY_ENTER) and self.plans:
+                self.activate(('plan',self.plan_index))
+            elif k in (c.KEY_UP,c.KEY_DOWN,c.KEY_NPAGE,c.KEY_PPAGE,'j','k') and self.plans:
+                delta = {c.KEY_NPAGE:8,c.KEY_PPAGE:-8,c.KEY_UP:-1,'k':-1}.get(k,1)
+                self.plan_index = max(0,min(len(self.plans)-1,self.plan_index+delta))
         elif self.modal!='edit':
             if k in ('y','Y') and self.modal!='read':
                 self.confirm()
@@ -460,7 +493,9 @@ class Tab:
         column = next((p for p,(start,w) in self.columns.items() if start-1<=x<=start+w),self.panel)
         if flags & (c.BUTTON4_PRESSED | c.BUTTON5_PRESSED):
             delta = -3 if flags & c.BUTTON4_PRESSED else 3
-            if self.modal:
+            if self.modal=='plans' and self.plans:
+                self.plan_index = max(0,min(len(self.plans)-1,self.plan_index+delta))
+            elif self.modal:
                 self.top = max(0,self.top+delta)
             else:
                 self.scroll(delta,column)
@@ -488,6 +523,8 @@ class Tab:
             self.modal_key(k)
         elif k=='q':
             self.running = False
+        elif k=='p' and self.w>=36 and self.h>=10:
+            self.activate(('plans',))
         elif not self.plan or self.w<36 or self.h<10:
             return
         elif k in ('\t',c.KEY_BTAB):
@@ -510,6 +547,7 @@ class Tab:
             self.dialog('read','Architect · Controls',
                 'Tab / Shift+Tab    Switch between Views, Diagram and Review.\n'
                 '↑ ↓  or  j k    Select a control. Enter activates it.\n'
+                'p    Choose a plan from this repository. Enter opens it; Esc cancels.\n'
                 '1–9 or [ ]    Change view.  + / − / 0    Zoom or reset.\n'
                 '← →    Pan the diagram. Page Up / Down or wheel scrolls each panel.\n\n'
                 'Click a box, arrow or decision heading to comment. Click a step to see its details and comment.\n'
