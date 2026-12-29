@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, wri
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { listPlans, rememberPlan, shortcutPlan } from './plans.mjs';
+import { listPlans, planNames, rememberPlan, shortcutPlan } from './plans.mjs';
 
 function plan(root, title) {
   mkdirSync(join(root, '.architect'));
@@ -48,6 +48,13 @@ test('picker lists titles across worktrees, skips missing plans and never follow
   const second = plan(linked, 'Hjemmesider · Ø');
   assert.deepEqual(listPlans(second).map(p => [p.title, p.current]), [['Registry', false], ['Hjemmesider · Ø', true]]);
   assert.equal(listPlans(first)[1].worktree, 'other phase');
+  const config = join(main, 'names.json');
+  writeFileSync(config, JSON.stringify({[second]: 'Plan 2 · Websites'}));
+  assert.deepEqual(listPlans(first, planNames(main)).map(p => p.title), ['Registry', 'Plan 2 · Websites']);
+  writeFileSync(second, '# Updated heading\n');
+  assert.equal(listPlans(second, planNames(main))[1].title, 'Plan 2 · Websites');
+  writeFileSync(config, JSON.stringify({[second]: 'Bad\nlabel'}));
+  assert.throws(() => planNames(main), /single-line/);
   if (process.getuid() !== 0) {
     chmodSync(linked, 0o000);
     try { assert.deepEqual(listPlans(first).map(p => p.file), [first]); }

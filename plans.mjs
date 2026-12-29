@@ -49,7 +49,25 @@ export function shortcutPlan(data, cwd) {
   return statSync(local, {throwIfNoEntry:false})?.isFile() ? local : join(repo.root, '.architect/plan.md');
 }
 
-export function listPlans(current) {
+export function planNames(dir) {
+  const names = new Map();
+  let config;
+  try {
+    config = JSON.parse(readFileSync(join(dir, 'names.json'), 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return names;
+    throw error;
+  }
+  for (const [file, name] of Object.entries(config)) {
+    if (typeof name !== 'string' || !name.trim() || /\p{Cc}/u.test(name)) {
+      throw new Error('Plan names must be nonempty, single-line strings.');
+    }
+    names.set(file, name.trim());
+  }
+  return names;
+}
+
+export function listPlans(current, names = new Map()) {
   const folder = dirname(current);
   const root = basename(folder) === '.architect' ? dirname(folder) : folder;
   const repo = repository(root);
@@ -69,7 +87,8 @@ export function listPlans(current) {
     try {
       if (!lstatSync(dirname(file)).isDirectory() || !lstatSync(file).isFile()) continue;
       if (tree !== root && repository(tree)?.common !== repo.common) continue;
-      const title = parsePlan(readPlan(file)).title || basename(file);
+      const source = readPlan(file);
+      const title = names.get(file) || parsePlan(source).title || basename(file);
       plans.push({file, title, worktree:basename(tree), current:file === current});
     } catch (error) {
       if (!['ENOENT', 'ENOTDIR', 'EACCES', 'ELOOP', 'ERR_ENCODING_INVALID_ENCODED_DATA'].includes(error.code)) throw error;

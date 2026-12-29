@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { basename, dirname, join, relative } from 'node:path';
 import { spawn } from 'node:child_process';
 import { herdr, deliver, openTab } from './herdr.mjs';
-import { listPlans, rememberPlan } from './plans.mjs';
+import { listPlans, planNames, rememberPlan } from './plans.mjs';
 import { openPlan } from './engine.mjs';
 
 const { ARCHITECT_PLAN: file, ARCHITECT_DIR: dir, HERDR_PANE_ID: id } = process.env;
@@ -13,6 +13,13 @@ const pathLabel = `${basename(root)} · ${relative(root, file)}`;
 const plan = openPlan(file, dir);
 const token = `/${randomBytes(24).toString('hex')}/`;
 const pane = herdr('pane','get',id).pane;
+let names;
+try {
+  names = planNames(process.env.HERDR_PLUGIN_CONFIG_DIR);
+} catch (error) {
+  herdr('notification','show','Architect','--body',`Cannot load names.json: ${error.message}`);
+  names = new Map();
+}
 const marker = join(dir,'pane.json');
 const host = '127.0.0.1';
 let address;
@@ -49,7 +56,7 @@ const server = createServer(async (req,res) => {
       }
       const input = await body(req);
       if (route === 'switch') {
-        const selected = listPlans(file).find(p => p.file === input?.file);
+        const selected = listPlans(file, names).find(p => p.file === input?.file);
         if (!selected) return reply(409, {error:'Plan unavailable. Reopen Plans to refresh the list.'});
         const data = dirname(dir);
         if (!selected.current) {
@@ -67,7 +74,7 @@ const server = createServer(async (req,res) => {
       return reply(200,plan.send(input, message => deliver(target, message)));
     }
     if (req.method !== 'GET') return reply(405,{error:'Method not allowed'});
-    if (route === 'plans') return reply(200,{plans:listPlans(file)});
+    if (route === 'plans') return reply(200,{plans:listPlans(file, names)});
     if (route === 'revision' || route === 'snapshot') {
       const target = recipient();
       const to = target?.terminal ?? 'local';
@@ -90,7 +97,7 @@ const server = createServer(async (req,res) => {
 
 server.listen(0,host,() => {
   address = `http://${host}:${server.address().port}`;
-  herdr('tab','rename',pane.tab_id,'Plan');
+  herdr('tab','rename',pane.tab_id,names.get(file) || 'Plan');
   const target = JSON.parse(process.env.ARCHITECT_AGENT);
   writeFileSync(marker+'.tmp',JSON.stringify({terminal:pane.terminal_id,target}),{mode:0o600});
   renameSync(marker+'.tmp',marker);

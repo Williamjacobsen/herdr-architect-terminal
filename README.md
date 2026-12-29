@@ -48,6 +48,8 @@ Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, release, then <kbd>a</kbd> from the project 
 
 In the Plan tab, press **p** or click **Plans**. Choose a plan with **↑** or **↓** and **Enter**, or click its row. **Esc** cancels. The picker lists `.architect/plan.md` from each available Git worktree. No branch switch is needed. Each plan keeps its own tab, decisions and comments. Switching to another plan never transfers the current plan’s review recipient.
 
+To keep short names in both the tab bar and the picker, create `names.json` in the directory printed by `herdr plugin config-dir local.architect`. Map each absolute plan path to its name, for example `{"/home/me/project/.architect/plan.md": "Plan 1 · Registry"}`. Reopen the tabs to load changes. The plan headings and review files stay unchanged.
+
 If there is no selection or the selected plan is gone, Herdr uses the current folder's `.architect/plan.md`, then the worktree root's plan. Outside Git it uses the current folder. If the file doesn't exist yet, the tab waits for it.
 
 Check the recipient before confirming. Opening from a detected agent’s pane links the review to that agent. **No agent linked** means the review stays in `.architect/review.md` and won’t be sent. To write a plan yourself, start with `architect init` and the [authoring guide](vendor/architect/AGENTS.md).
