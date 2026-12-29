@@ -44,7 +44,9 @@ Start your coding agent **inside a Herdr pane**, in the project you want to chan
 
 > Before coding, run `architect guide` and read the file it prints. Write your plan in `.architect/plan.md` with D2 diagrams and the decisions you need from me. Run `architect check`, fix any errors, then run `architect open` from your own pane and wait for my review.
 
-Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, release, then <kbd>a</kbd> from the project pane. Herdr switches to the existing **Plan** tab or opens and selects it. If `.architect/plan.md` doesn’t exist yet, the tab waits for it.
+Press <kbd>Ctrl</kbd>+<kbd>B</kbd>, release, then <kbd>a</kbd> from the project pane. The shortcut opens the last plan you or your agent opened with `architect open` in this Git repository, even from a different worktree. You don't need to switch branches. To select a different plan, run `architect open /path/to/plan.md` once.
+
+If there is no selection or the selected plan is gone, Herdr uses the current folder's `.architect/plan.md`, then the worktree root's plan. Outside Git it uses the current folder. If the file doesn't exist yet, the tab waits for it.
 
 Check the recipient before confirming. Opening from a detected agent’s pane links the review to that agent. **No agent linked** means the review stays in `.architect/review.md` and won’t be sent. To write a plan yourself, start with `architect init` and the [authoring guide](vendor/architect/AGENTS.md).
 

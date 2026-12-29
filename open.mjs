@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { herdr, identify } from './herdr.mjs';
+import { rememberPlan, shortcutPlan } from './plans.mjs';
 
 function open(args) {
   const { HERDR_PANE_ID, HERDR_PLUGIN_ACTION_ID } = process.env;
@@ -18,7 +19,8 @@ function open(args) {
   if (paths.length > 1 || (!demo && paths[0]?.startsWith('-'))) throw new Error('Usage: architect open [plan.md] [--dry-run]');
   const data = join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'architect-terminal');
   const cwd = HERDR_PLUGIN_ACTION_ID ? pane.foreground_cwd || pane.cwd : process.cwd();
-  const file = demo ? join(data, 'demo/.architect/plan.md') : resolve(cwd, paths[0] || '.architect/plan.md');
+  const file = demo ? join(data, 'demo/.architect/plan.md')
+    : HERDR_PLUGIN_ACTION_ID ? shortcutPlan(data, cwd) : resolve(cwd, paths[0] || '.architect/plan.md');
   if (demo && !existsSync(file)) {
     mkdirSync(dirname(file), {recursive:true, mode:0o700});
     copyFileSync(join(import.meta.dirname,'vendor/architect/examples/async-export/plan.md'), file, constants.COPYFILE_EXCL);
@@ -48,12 +50,14 @@ function open(args) {
       }
       herdr('plugin','pane','focus',match.pane_id);
       if (HERDR_PLUGIN_ACTION_ID) herdr('tab','focus',match.tab_id);
+      if (!demo && !HERDR_PLUGIN_ACTION_ID) rememberPlan(data, file);
       return console.log('Focused the existing Plan tab.');
     }
   }
   const { plugin_pane } = herdr(...argsForTab);
   // Pane focus alone doesn't switch the visible tab in an attached client.
   if (HERDR_PLUGIN_ACTION_ID) herdr('tab','focus',plugin_pane.pane.tab_id);
+  if (!demo && !HERDR_PLUGIN_ACTION_ID) rememberPlan(data, file);
   console.log('Opened the Architect Plan tab.');
 }
 
